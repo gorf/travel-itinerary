@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "RollingGo-Hotel": {
+      "url": "https://mcp.rollinggo.cn/mcp",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer YOUR_ROLLINGGO_API_KEY"
+      }
+    },
+    "RollingGo-Flight": {
+      "url": "https://mcp.rollinggo.cn/mcp/flight",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer YOUR_ROLLINGGO_API_KEY"
+      }
+    }
+  }
+}
