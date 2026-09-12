@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "trip-com-mcp": {
+      "command": "ctrip-international-mcp",
+      "args": []
+    }
+  }
+}
