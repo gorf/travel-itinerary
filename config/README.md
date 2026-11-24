@@ -52,10 +52,20 @@
 }
 ```
 
+## 钉钉 dingtalk-mcp（日程读取 + 可选回写）
+
+1. `npm i -g dingtalk-mcp@latest`
+2. 在[钉钉开放平台](https://open-dev.dingtalk.com/)创建企业内部应用，复制 AppKey / AppSecret
+3. 开通通讯录 + 日历相关权限（范围选全部员工），**创建新版本并发布**
+4. 打开 `mcp-dingtalk.example.json`，填入凭证与本机 `dingtalk-mcp` 的 `dist/cli.js` 路径，合并进 `mcp.json`
+5. 重启 Cursor，用「搜索某人」「查某人日历」验证
+
+排障与权限表见上级 [reference.md](../reference.md)「钉钉 MCP」。
+
 ## 验证
 
-重启 Cursor 后，在 MCP 面板应能看到 `variflight`（及可选的 `RollingGo-Hotel`、`RollingGo-Flight`、`trip-com-mcp`）。规划行程时 Agent 会优先调用飞常准查国内航班，而不是凭记忆写票价。
+重启 Cursor 后，在 MCP 面板应能看到 `variflight`、`dingtalk-mcp`（及可选的 RollingGo / Trip.com）。规划行程时：火车走 12306、地图走高德、国内机票优先飞常准、工作日程优先钉钉。
 
 ## 暂时拿不到 Key？
 
-Skill 仍可工作：火车走 12306、地图走高德；国内航班未配置飞常准时退化为 WebSearch 查价，并在文档里提醒「下单前请自行核实」。
+Skill 仍可工作：火车走 12306、地图走高德；国内航班未配置飞常准时退化为 WebSearch 查价；无钉钉时改由用户粘贴日程。文档里提醒「下单前请自行核实」。

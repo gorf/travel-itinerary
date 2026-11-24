@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "dingtalk-mcp": {
+      "command": "node",
+      "args": [
+        "C:\\Users\\<用户名>\\AppData\\Roaming\\npm\\node_modules\\dingtalk-mcp\\dist\\cli.js"
+      ],
+      "env": {
+        "DINGTALK_Client_ID": "YOUR_DINGTALK_APPKEY",
+        "DINGTALK_Client_Secret": "YOUR_DINGTALK_APPSECRET",
+        "ACTIVE_PROFILES": "dingtalk-contacts,dingtalk-calendar"
+      },
+      "type": "stdio"
+    }
+  }
+}
