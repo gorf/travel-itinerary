@@ -244,6 +244,44 @@ DELETE .../events/{eventId}?pushNotification=true
 - 国内短途高铁能覆盖的，优先走 12306，不为省小钱强推机票。
 - RollingGo / Trip.com 为第三方 MCP，下单前务必回官方 App 核对价格与退改规则。
 
+## 上市公司股东会（当地当天，A 股）
+
+> 投资者视角的行程附加信息：列出「行程所在地 + 当日」有哪些上市公司开股东会，便于现场旁听或研判。脚本：[scripts/shareholder_meetings.py](./scripts/shareholder_meetings.py)。
+
+### 数据源与现实约束
+
+| 点 | 说明 |
+|----|------|
+| 主源 | **巨潮资讯网（cninfo）**公告检索：`POST http://www.cninfo.com.cn/new/hisAnnouncement/query`（`category=category_gddh_szsh`，沪深 `column=szse`/`sse` 各查一遍）；PDF 前缀 `http://static.cninfo.com.cn/` |
+| 字段现状 | 公告检索接口**返回字段里没有「召开地点/会议时间」**，只有代码、简称、标题、PDF 地址；这两项必须从 **PDF 正文**抠 |
+| 抠正文 | 装 poppler 的 `pdftotext -layout`（Windows 用 winget `oschwartz10612.Poppler`）；通知公告写「召开日期时间：…」「召开地点：…」；法律意见书写「现场会议于 YYYY年M月D日 HH:MM 在…召开」 |
+| **时序关键** | 通知公告**提前 15–20 天**发布，决议/法律意见书**会后 1–2 天**发布 → 查「某日某地的会」必须按目标日**向前回溯约 25 天 + 向后 3 天**检索，不能只查当天公告 |
+| 城市预筛 | 脚本用**城市名作 `searchkey`** 检索（沪深各一遍），命中标题含该城市的股东会公告（公司名或律所名带地名），候选通常只剩个位数，避免全量拉数百份 PDF 被限流 |
+| 城市筛选 | 下载候选 PDF 抠出正文地点后，再按**会议地点**含城市名精确匹配（不是公司注册地）；如「潮州三环」的会也可能在北京开 |
+| 覆盖局限 | 城市名作 `searchkey` 依赖标题含该地名；若地点在目标城市但公告标题完全不含该城市名，会漏检 → 结果仅作线索，**以交易所/上市公司官方公告为准** |
+
+### 运行脚本
+
+```bash
+python scripts/shareholder_meetings.py --city 潮州 --date 2026-12-05
+python scripts/shareholder_meetings.py --city 石家庄 --date 2026-12-01 --lookback 30
+python scripts/shareholder_meetings.py --city 济南 --date 2026-12-06 --json
+```
+
+- 依赖：Python 3 标准库（无需 requests）+ `pdftotext` 在 PATH。
+- 输出：markdown 表格（代码/公司/时间/地点/公告 PDF 链接）或 `--json`；无结果时明确提示「未检索到」并附漏检说明。
+- **不得编造**：查不到就写「未检索到」，不能拿公司注册地当会议地点凑数。
+- 脚本只查不改；现场参会通常需股权登记日在册股东或公司许可，写入文档时附此提示。
+
+### 写入攻略文档
+
+在当日行程小节后加一段（可选，仅当该日确实查到会）：
+
+```markdown
+**当地上市公司股东会（{城市} {日期}）**：{公司}（{代码}）{时间}，{地点}（[公告]({PDF链接})）。
+> 现场参会一般需为股权登记日在册股东或经公司许可，行前请先联系公司确认；数据来自巨潮公告正文，查询于 {日期}。
+```
+
 ## 排程经验值
 
 | 场景 | 经验值 |

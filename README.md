@@ -24,6 +24,8 @@ travel-itinerary/
 │   └── mcp-dingtalk.example.json
 ├── templates/
 │   └── itinerary-template.md       # 攻略文档模板
+├── scripts/
+│   └── shareholder_meetings.py     # 当地当天上市公司股东会查询（巨潮 PDF 抠正文）
 └── README.md                       # 本文件
 ```
 
@@ -31,7 +33,7 @@ travel-itinerary/
 
 0. **初始设置**（首次或用户要求）— 检查 12306/高德/飞常准/钉钉 MCP 与 Skill 安装链接
 1. **收集固定条件** — 日期/同行人/交通住宿/授课·操盘·交班/港澳签注/排除项
-2. **查实时数据** — 12306、高德、飞常准、钉钉；禁止凭记忆写
+2. **查实时数据** — 12306、高德、飞常准、钉钉；可选查当地当天上市公司股东会；禁止凭记忆写
 3. **按原则排程** — 少搬家、避峰、赶车/赶饭局余量、盘中与授课不排旅游、港澳一年一次不来回蹦
 4. **输出攻略** — markdown；旅游/聚餐/操盘 **分人回写钉钉**
 5. **迭代修订** — 文档与钉钉事件一并改期/删除，勿只改一边
@@ -73,10 +75,16 @@ mklink /J "%USERPROFILE%\.cursor\skills\travel-itinerary" "%USERPROFILE%\git\tra
 - **钉钉 dingtalk-mcp**（推荐）— 读/写日历，穿插工作日程；[config/mcp-dingtalk.example.json](./config/mcp-dingtalk.example.json)
 - **RollingGo / Trip.com**（可选）
 - **网络搜索** — MCP 不足时补充
+- **poppler `pdftotext`** — 股东会查询抠 PDF 正文用（winget `oschwartz10612.Poppler`）
 
 配置步骤见 [config/README.md](./config/README.md)。
 
 ## 更新日志
+
+### 2026-12-03
+
+- 新增**当地当天上市公司股东会**可选能力：`scripts/shareholder_meetings.py`（巨潮公告检索 + `pdftotext` 抠正文，按会议地点城市筛选），SKILL.md / reference.md / 文档模板同步接入
+- 明确数据约束：公告检索接口无「地点/时间」字段，须回溯 25 天查通知公告并从 PDF 正文提取；查不到写「未检索到」，不编造
 
 ### 2026-11-21
 

@@ -79,6 +79,7 @@ description: >-
 - **钉钉**：拉硬约束；回写旅游/聚餐/操盘块
 - **Trip.com**（出境可选）：港澳酒店等
 - **WebSearch**：博物馆开闭馆、口岸通关、签注政策；MCP 超时则降级网页
+- **上市公司股东会（可选，投资者视角）**：`python scripts/shareholder_meetings.py --city {城市} --date {YYYY-MM-DD}`，查「当地当天」A 股股东会（巨潮公告 PDF 抠召开日期/地点，按城市筛）；有结果则写入当日行程，无结果明确写「未检索到」，不得编造。详见 [reference.md](./reference.md)「上市公司股东会」
 
 详细约定见 [reference.md](./reference.md)。
 
