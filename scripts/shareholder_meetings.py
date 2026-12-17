@@ -3,10 +3,11 @@
 """列出指定城市在指定日期召开股东会的 A 股上市公司。
 
 数据源：巨潮资讯网（cninfo）公告检索 + PDF 正文（pdftotext）。
-原理：股东会「通知公告」通常在会前 15~45 天发布，正文写明「召开日期时间/召开地点」；
-      本脚本按目标日期往前回溯检索通知公告，下载 PDF 抠出这两个字段，
+原理：股东会「通知公告」通常在会前 15~45 天发布，正文写明「召开日期时间/召开地点/股权登记日」；
+      本脚本按目标日期往前回溯检索通知公告，下载 PDF 抠出这几个字段，
       再按「召开地点含城市名 + 召开日期=目标日期」精确筛选。
       决议公告/法律意见书在会后发布，作为补充来源一并扫描。
+输出含股权登记日（现场参会资格的关键日期）。
 
 依赖：Python 3 标准库 + poppler 的 pdftotext（需在系统 PATH 中）。
 
@@ -40,6 +41,8 @@ TITLE_NOTICE = ("关于召开", "通知")
 TITLE_RESULT = ("决议公告", "法律意见")
 
 DATE_RE = re.compile(r"(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日")
+# 表格里的股权登记日写作 2026/12/14 或 2026-12-14，正文也可能写 2026年12月14日（DATE_RE 覆盖后者）
+RECORD_RE = re.compile(r"(\d{4})\s*[/－-]\s*(\d{1,2})\s*[/－-]\s*(\d{1,2})")
 TIME_RE = re.compile(r"(\d{1,2})\s*[点:：]\s*(\d{1,2})\s*分?")
 PLACE_RE = re.compile(r"(?:现场会议\s*)?召开地点\s*[:：]\s*(.+)")
 # 法律意见书：「本次股东会的现场会议于 2026年X月X日 HH:MM 在<地点>如期召开」
@@ -148,13 +151,31 @@ def pdf_to_text(adjunct_url, pdftotext, workdir, debug=False):
                 pass
 
 
+def extract_record_date(lines, text):
+    """抠股权登记日。通知公告正文常写「股权登记日：2026年12月14日」；
+    上交所模板则是一行表格「股份类别 股票代码 股票简称 股权登记日」+下一行「A股 688292 浩瀚深度 2026/12/14」。
+    两种情况都覆盖；优先取「股权登记日」同一行/紧邻下一行出现的日期，避免误取别的日期。"""
+    for i, line in enumerate(lines):
+        if "股权登记日" in line:
+            # 同一行：股权登记日：2026年12月14日
+            m = DATE_RE.search(line) or RECORD_RE.search(line)
+            if m:
+                return "%04d-%02d-%02d" % (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            # 表格表头：日期在紧邻的下一行（如「A股 688292 浩瀚深度 2026/12/14」）
+            for nxt in lines[i + 1:i + 3]:
+                m = RECORD_RE.search(nxt) or DATE_RE.search(nxt)
+                if m:
+                    return "%04d-%02d-%02d" % (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    return None
+
+
 def extract_meeting(text):
-    """从公告正文抠出 (日期, 时间, 地点)。优先取「召开日期时间」行。"""
+    """从公告正文抠出 (召开日期, 时间, 地点, 股权登记日)。优先取「召开日期时间」行。"""
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     date_s, time_s, place_s = None, None, None
 
     for line in lines:
-        if "召开日期时间" in line or "现场会议于" in line or "召开日期" in line:
+        if "召开日期时间" in line or "召开的日期时间" in line or "现场会议于" in line or "召开日期" in line:
             m = DATE_RE.search(line)
             if m:
                 date_s = "%04d-%02d-%02d" % (int(m.group(1)), int(m.group(2)), int(m.group(3)))
@@ -166,6 +187,8 @@ def extract_meeting(text):
         m = DATE_RE.search(text)
         if m:
             date_s = "%04d-%02d-%02d" % (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+    record_s = extract_record_date(lines, text)
 
     for line in lines:
         m = PLACE_RE.search(line)
@@ -184,7 +207,7 @@ def extract_meeting(text):
         place_s = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", place_s)
         place_s = re.sub(r"\s+", " ", place_s).strip()
 
-    return date_s, time_s, place_s
+    return date_s, time_s, place_s, record_s
 
 
 def main():
@@ -236,7 +259,7 @@ def main():
         text = pdf_to_text(a["adjunctUrl"], pdftotext, tempfile.gettempdir(), args.debug)
         if not text:
             return None
-        d, t, place = extract_meeting(text)
+        d, t, place, record = extract_meeting(text)
         if not d or d != args.date:
             return None
         if not place or args.city not in place:
@@ -244,11 +267,14 @@ def main():
         pub = dt.datetime.fromtimestamp(a["announcementTime"] / 1000).strftime("%Y-%m-%d") if a.get("announcementTime") else ""
         return {
             "code": a.get("secCode", ""), "name": a.get("secName", ""), "title": title,
-            "date": d, "time": t or "—", "place": place, "publish": pub,
+            "date": d, "time": t or "—", "place": place, "record_date": record or "—", "publish": pub,
             "url": "http://static.cninfo.com.cn/" + a["adjunctUrl"],
         }
 
-    seen_company, results = set(), []
+    # 同一场会常有多份公告（通知公告 + 会议资料/法律意见书）。as_completed 返回顺序不定，
+    # 故先收集全部，再按「信息完整度 + 通知公告优先」排序，最后按 代码+日期+地点 去重，
+    # 确保保留的是含股权登记日/时刻最全的那份（通常即通知公告）。
+    collected = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(process, pair) for pair in candidates]
         for fut in as_completed(futures):
@@ -257,13 +283,27 @@ def main():
             except Exception as e:
                 log("worker failed: %s" % e, args.debug)
                 continue
-            if not r:
-                continue
-            key = (r["code"], r["date"], r["time"])
-            if key in seen_company:
-                continue
-            seen_company.add(key)
-            results.append(r)
+            if r:
+                collected.append(r)
+
+    def completeness(r):
+        score = 0
+        if r.get("record_date") and r["record_date"] != "—":
+            score += 2
+        if r["time"] != "—":
+            score += 2
+        if any(k in r.get("title", "") for k in TITLE_NOTICE):
+            score += 1
+        return -score  # 负号用于升序，完整度高的排前
+
+    collected.sort(key=completeness)
+    seen_company, results = set(), []
+    for r in collected:
+        key = (r["code"], r["date"], r["place"])
+        if key in seen_company:
+            continue
+        seen_company.add(key)
+        results.append(r)
 
     results.sort(key=lambda r: (r["time"], r["name"]))
     meta = {
@@ -287,12 +327,12 @@ def main():
         print("注意：巨潮全文检索以标题匹配为主，若会议地点在%s但公告标题未含该城市，可能漏检；"
               "请以交易所/上市公司官方公告为准。" % args.city)
         return
-    print("| 代码 | 公司 | 时间 | 召开地点 | 公告 |")
-    print("|------|------|------|----------|------|")
+    print("| 代码 | 公司 | 时间 | 股权登记日 | 召开地点 | 公告 |")
+    print("|------|------|------|------------|----------|------|")
     for r in results:
         place = r["place"].replace("|", "/").replace("\n", " ")
-        print("| %s | %s | %s | %s | [PDF](%s) |"
-              % (r["code"], r["name"], r["time"], place, r["url"]))
+        print("| %s | %s | %s | %s | %s | [PDF](%s) |"
+              % (r["code"], r["name"], r["time"], r.get("record_date", "—"), place, r["url"]))
     print()
     print("提示：现场参会通常需为股权登记日在册股东或经公司许可，出行前请先联系公司确认。")
 
