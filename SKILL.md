@@ -3,7 +3,7 @@ name: travel-itinerary
 description: >-
   规划国内（含粤港澳口岸）旅游线路并输出完整攻略文档。当用户提出「做旅游攻略」「规划行程」
   「安排 X 天去哪玩」「帮我排一下 X 月 X 日到 X 日的行程」，或提供已订车票/酒店要求围绕其安排游玩时使用。
-  结合 12306 / 高德 / 飞常准等 MCP 查实时数据；可读取与写入钉钉日历（授课、操盘、聚餐与旅游穿插）。
+  结合 12306 / 高德 / 飞常准 / Trip.com 官方等 MCP 查实时数据；可读取与写入钉钉日历（授课、操盘、聚餐与旅游穿插）。
   首次使用或用户说「初始化 travel-itinerary / 装钉钉日历 / 配置行程 skill」时，先跑初始设置检查清单。
   机票比价、中转优化、促销与退改风险分析、港澳签注约束下的口岸行程亦适用本 Skill。
   用户说「更新行程 / 改日历 / 不去某某了 / 今晚聚餐」时：同步改攻略文档 + 钉钉事件，勿只改一边。
@@ -25,6 +25,7 @@ description: >-
 | 12306 MCP | Cursor MCP 面板可见且能 `get-current-date` | 按本机已有 `12306-mcp` 路径写入 `mcp.json` |
 | 高德 MCP | `maps_weather` / `maps_geo` 可用 | 检查 `AMAP_MAPS_API_KEY` |
 | 飞常准（推荐） | `searchFlightsByDepArr` 等可用 | 指引申请 Key，模板见 `config/mcp-variflight.example.json` |
+| Trip.com 官方 MCP（可选） | `trip-deals` 已配置；**`tools/list` 非空**才可用 | 官方搜索工具 2026-12 起暂停，按 reference 降级 12306/飞常准/高德/WebSearch |
 | **钉钉 MCP** | `dingtalk-mcp` 已配置；能搜到人、能读/写日历 | 走下方「钉钉初始设置」；MCP 挂了可用 REST 兜底（见 reference） |
 | 输出目录 | Obsidian `日记/游记/` 可写 | 与用户确认路径 |
 
@@ -77,7 +78,8 @@ description: >-
 - **高德 MCP**：天气、`maps_geo`、驾车/步行时长（**聚餐卡点前必查车程**）
 - **飞常准**：国内航班时刻与比价
 - **钉钉**：拉硬约束；回写旅游/聚餐/操盘块
-- **Trip.com**（出境可选）：港澳酒店等
+- **Trip.com 官方 MCP（`trip-deals`，只读可选）**：酒店/航班/火车/接送机/租车搜索并返回 Trip.com 链接。**先查 `tools/list`**；官方暂停期间直接降级 12306 / 飞常准 / 高德 / WebSearch，不得编造结果。详见 [reference.md](./reference.md)「Trip.com 官方 MCP」
+- **Trip.com 第三方包**（出境可选）：港澳酒店、境外门票等
 - **WebSearch**：博物馆开闭馆、口岸通关、签注政策；MCP 超时则降级网页
 - **上市公司股东会（可选，投资者视角）**：`python scripts/shareholder_meetings.py --city {城市} --date {YYYY-MM-DD}`，查「当地当天」A 股股东会（巨潮公告 PDF 抠召开日期/时间/地点/股权登记日，按城市筛）；**输出必须列明股权登记日**（现场参会资格的关键日期，用户 12/17 明确要求）。有结果则写入当日行程，无结果明确写「未检索到」，不得编造。详见 [reference.md](./reference.md)「上市公司股东会」
 

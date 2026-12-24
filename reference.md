@@ -66,9 +66,47 @@
 - MCP 只查不买；提醒用户到航司 App / OTA 下单前再核对
 - 国内短途高铁能覆盖的，仍优先 12306，不必为省小钱强推机票
 
-## Trip.com 国际版 MCP（出境，可选）
+## Trip.com 官方 MCP（trip-deals，只读搜索，可选）
 
-> 配置见 [config/mcp-trip-com.example.json](./config/mcp-trip-com.example.json)。第三方维护，非携程官方「问道」API。
+> 携程集团（Trip.com Group）官方托管的远程 MCP，配置模板见 [config/mcp-trip-deals.example.json](./config/mcp-trip-deals.example.json)。官方仓库：[Trip-com-Group/trip-deals-plugin](https://github.com/Trip-com-Group/trip-deals-plugin)；官方 MCP Registry 名：`io.github.Trip-com-Group/trip-deals`。
+>
+> **与「携程商旅 MCP」区分**：商旅版（`openapi.ctripbiz.com`）面向企业客户/生态伙伴，需企业资质与订阅、含一键下单；本 skill 主链路用**免鉴权、只读**的 `trip-deals`，不代订、不付款。
+
+| 项 | 值 |
+|----|----|
+| 端点 | `https://ext-agent-api.trip.com/mcp` |
+| 传输 | Streamable HTTP（`"type": "http"`），**无需 API Key / 账号 / 本地进程** |
+| 工具 | `search_hotels`、`search_flights`、`search_trains`、`search_car_rentals`；早期版本另有 `recommend_airport_transfers`——**以实际 `tools/list` 为准** |
+| 性质 | 全部只读；返回 Trip.com 预订链接，最终价格与房态/余票在 Trip.com 页面确认 |
+
+### ⚠️ 使用前必做：检查工具是否在线（2026-12 官方暂停）
+
+2026-12-24 实测：`initialize` 可成功（`serverInfo: "Trip.com" v2`），但 `tools/list` 返回 `[]`。官方 `SKILL.md` 明确写明 **"Service status: temporarily suspended"**——Trip.com 正升级搜索工具、分批恢复，**未公布恢复日期**。
+
+因此调用铁律：
+
+1. **先看 `tools/list`**：为空或目标工具不存在时，如实告诉用户「Trip.com 官方搜索当前暂停」，**不调用、不重试、不要求用户重装或重配**。
+2. **不得编造** Trip.com 的结果、价格、余票或预订链接；也不得把其他来源的数据冒充 Trip.com 结果。
+3. **降级顺序**：国内火车 → 12306 MCP；国内航班 → 飞常准 MCP；酒店/门票/出境 → 高德 + WebSearch + 原有 `trip-com-mcp`（第三方包）；出发前仍以官方 App / OTA 核实为准。
+
+### 参数口径（工具恢复后适用）
+
+- **日期格式不统一**：酒店 `yyyyMMdd`（如 `20270110`）；航班/火车 `yyyy-MM-dd`；租车 `yyyy-MM-dd HH:mm`。
+- `head` 必填：`search_hotels` 需 `currency` / `deviceType` / `userCountryCode` / `pos` / `locale`；`search_flights` 需 `locale` / `language` / `currency`；`search_trains`、`search_car_rentals` 需 `locale`（`language-REGION`，如 `zh-HK`、`en-US`，不支持 `zh-CN` 单标签）/ `currency`（如 `CNY`）。
+- `search_hotels`：`destination.cityName` + 经纬度（实践中必填），`stay.checkIn` / `checkOut` / `roomCount`（固定 1）/ `adults`（1–8）；可选 `filters` / `sort` / `page`（`size` ≤ 20）。
+- `search_flights`：`route.departureCity` / `arrivalCity` 用 **IATA 三字码**（默认城市码如 `BJS`/`SHA`，机场码需设 `departureType`/`arrivalType` 为 `AIRPORT`）；`dates.departureStart` / `departureEnd` 窗口 ≤ 7 天；`tripType` `OW`/`RT`；`cabin` `Y`/`W`/`C`/`F`；`passengers` 的 `adults`/`children`/`infants` **三个都要传**（无则 0）；`limit` 1–20。
+- `search_trains`：地点用 `name`（站名或城市名，如 `Shanghai Hongqiao`）；`departureDate`；往返需**两次调用**——第一次 `tripType=return` + `returnDate` 列出去程，用户选定后原样重复并加 `leg=inbound` + `selectedOutbound`（从去程结果逐字复制 `departureDateTime`/`arrivalDateTime`/`trainNumbers`）。
+- **限流与隐私**：服务端共享且限流，遇限流等待数秒后重试、勿并发多个搜索；**不要发送姓名、邮箱、电话等个人信息**，工具不需要。
+- **只查不订**：逐个展示结果时保留原始 Trip.com 链接；酒店为参考价、航班为缓存票价、火车为最低票价，明确提示以 Trip.com 页面为准。
+
+### 写入文档时
+
+- 若 Trip.com 工具在线且实际调用成功，标注「数据来源：Trip.com 官方 MCP，查询于 YYYY-MM-DD」并附预订链接。
+- 分工建议：国内火车仍以 12306 为准、国内航班以飞常准为准；Trip.com 用于酒店比价、接送机/租车、出境资源与交叉验证。
+
+## Trip.com 国际版 MCP（第三方，历史配置）
+
+> 配置见 [config/mcp-trip-com.example.json](./config/mcp-trip-com.example.json)。第三方维护（`ctrip-international-mcp`），非携程官方；官方 `trip-deals` 上线并恢复后优先使用官方版，本包保留作降级/出境门票补充。
 
 | 场景 | 工具 | 备注 |
 |------|------|------|

@@ -37,7 +37,20 @@
 
 认证头：`Authorization: Bearer <你的Key>`
 
-## Trip.com 国际版（出境：海外酒店 + 国际机票 + 境外门票，可选）
+## Trip.com 官方 MCP（trip-deals：只读搜酒店 / 机票 / 火车 / 租车，可选）
+
+1. 无需 Key、账号或本地服务，把 `mcp-trip-deals.example.json` 的条目合并进 `mcp.json` 即可：
+   ```json
+   "trip-deals": {
+     "type": "http",
+     "url": "https://ext-agent-api.trip.com/mcp"
+   }
+   ```
+2. 重启客户端后先查 `tools/list`。**2026-12-24 实测官方暂停了搜索工具（返回空列表，官方无恢复日期）**——此时不要重装、不要重试，按 [../reference.md](../reference.md)「Trip.com 官方 MCP」降级到 12306 / 飞常准 / 高德 / WebSearch。
+
+与**携程商旅 MCP**（`openapi.ctripbiz.com`，需企业资质与订阅、含下单）不同，本端点只读、返回 Trip.com 预订链接，不代订。
+
+## Trip.com 国际版（第三方包：出境海外酒店 + 国际机票 + 境外门票，可选）
 
 1. 安装：`pip install ctrip-international-mcp`（需 Python ≥ 3.10）
 2. 确认命令行能运行 `ctrip-international-mcp`

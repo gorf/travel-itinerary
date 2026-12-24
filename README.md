@@ -21,6 +21,7 @@ travel-itinerary/
 │   ├── mcp-variflight.example.json
 │   ├── mcp-rollinggo.example.json
 │   ├── mcp-trip-com.example.json
+│   ├── mcp-trip-deals.example.json
 │   └── mcp-dingtalk.example.json
 ├── templates/
 │   └── itinerary-template.md       # 攻略文档模板
@@ -73,13 +74,20 @@ mklink /J "%USERPROFILE%\.cursor\skills\travel-itinerary" "%USERPROFILE%\git\tra
 - **高德地图 MCP** — 天气、距离、坐标
 - **飞常准 VariFlight MCP**（推荐）— 国内航班
 - **钉钉 dingtalk-mcp**（推荐）— 读/写日历，穿插工作日程；[config/mcp-dingtalk.example.json](./config/mcp-dingtalk.example.json)
-- **RollingGo / Trip.com**（可选）
+- **Trip.com 官方 MCP `trip-deals`**（可选，只读，免鉴权）— [config/mcp-trip-deals.example.json](./config/mcp-trip-deals.example.json)；2026-12 官方搜索工具暂时暂停，接入后须先查 `tools/list` 再决定是否调用
+- **RollingGo / Trip.com 第三方包**（可选）
 - **网络搜索** — MCP 不足时补充
 - **poppler `pdftotext`** — 股东会查询抠 PDF 正文用（winget `oschwartz10612.Poppler`）
 
 配置步骤见 [config/README.md](./config/README.md)。
 
 ## 更新日志
+
+### 2026-12-24
+
+- 新增 **Trip.com 官方 MCP（`trip-deals`）** 支持：配置模板 `config/mcp-trip-deals.example.json`，SKILL.md / reference.md / config/README.md 同步接入
+- 明确数据源分工与**在线检查铁律**：官方端点免鉴权只读，2026-12 起搜索工具暂时暂停（`tools/list` 为空），调用前须确认工具在线，否则降级 12306 / 飞常准 / 高德 / WebSearch、不得编造结果
+- 区分官方 `trip-deals` 与需企业资质的「携程商旅 MCP」、以及历史第三方 `trip-com-mcp`
 
 ### 2026-12-03
 
